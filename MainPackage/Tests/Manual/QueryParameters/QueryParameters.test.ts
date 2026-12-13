@@ -17,7 +17,7 @@ import QueryString from "qs";
 
 class TestController extends Controller {
 
-  public URI_QueryParametersDeserializer: URI_QueryParametersDeserializer =
+  public override URI_QueryParametersDeserializer: URI_QueryParametersDeserializer =
 
       (rawQueryParametersWithoutLeadingQuestionMark: string): ParsedJSON_Object =>
 
@@ -171,8 +171,6 @@ class TestController extends Controller {
 
 }
 
-
-console.log("CHECKPOINT 1");
 
 Server.initializeAndStart({
   IP_Address: "127.0.0.1",

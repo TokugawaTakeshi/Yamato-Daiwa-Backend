@@ -123,9 +123,6 @@ abstract class Router {
 
     }
 
-    console.log("================================");
-    console.dir(normalizedRouting, { depth: null });
-
     return normalizedRouting;
 
   }
