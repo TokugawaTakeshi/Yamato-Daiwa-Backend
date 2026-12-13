@@ -150,7 +150,7 @@ block append SpecificContent
         fileLabel: "Точки входа"
       })
 
-        //- TODO Баг YDA: "метода" и "с" слитно
+        //- TODO Баг YDA: "метода" и "с" отображаются слитно
         +CodeViewer-PartialListing--YDF: :code_listing--yda
           import * as YDB from "@yamato-daiwa/backend";
 
@@ -219,7 +219,7 @@ block append SpecificContent
           async handler(_request: YDB.Request, response: YDB.Response): Promise<void> {
         +CodeViewer-Explanation--YDF
 
-          //- TODO Баг YDA: "асинхронной" и "по" слитно
+          //- TODO Баг YDA: "асинхронной" и "по" отображаются слитно
           p.Article-Paragraph.
             #[+DefinableTerm--YDID handler] — #[+Term--YDID обработчик запроса] — определяет, какие действия нужно
               выполнить, когда отправленный #[+Term--YDID запрос] удовлетворяет указанной комбинации

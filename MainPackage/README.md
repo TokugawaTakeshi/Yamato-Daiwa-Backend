@@ -209,10 +209,10 @@ YDB.Server.initializeAndStart({
 });
 ```
 
+[//]: # (=== todo =====================================================================================================)
 See [Functional API](https://backend-es.yamato-daiwa.com/Tutorials/02-RoutingAndControllers/RoutingAndControllersTutorialPage.english.html#ROUTING_IN_YDB-FUNCTIONAL_API--SECTION) 
   section of [Routing and Controllers](https://backend-es.yamato-daiwa.com/Tutorials/02-RoutingAndControllers/RoutingAndControllersTutorialPage.english.html) 
   tutorial for details.
-
 
 #### Routes with Parameters
 
