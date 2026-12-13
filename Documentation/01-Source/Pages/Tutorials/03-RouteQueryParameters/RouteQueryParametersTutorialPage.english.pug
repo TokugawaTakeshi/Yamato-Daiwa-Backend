@@ -773,9 +773,447 @@ block append SpecificContent
         (for example, one including #[+SecondaryEntity__Code--YDID outOfStock=true&comingSoon=false]), then the
         #[+Term--YDID query parameters] will #[+Keyword--YDID not] pass validation, and an answer with the
         #[+ImportantEntity--YDID 400 Bad Request] status will be returned:
+    //- TODO ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    //- TODO picture after the new version of YDEE with corrected error message is installed
+
+    p.Article-Paragraph.
+      This is because the #[+Keyword--YDID standard] #[+Term--YDID deserialization] algorithm does #[+Keyword--YDID not]
+        check each value for the character sequences #[+ImportantEntity__Code--YDID true] and
+        #[+ImportantEntity__Code--YDID false] with the aim of converting them into #[+Term--YDID boolean values],
+        which is more good than bad, as otherwise computational resources would be spent on analyzing each string.
+      However, as with #[+Term--YDID numeric values], you can use the #[+Term--YDID pre-validation transformations]
+        functionality:
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript,
+        fileLabel: "Controllers/ProductController.ts"
+      }): :code_listing--yda
+
+        @Controller.RouteHandler({
+          HTTP_Method: HTTP_Methods.get,
+          pathTemplate: "products"
+        })
+        public async generateProductsPage(request: Request, response: Response): Promise<void> {
+
+          const {
+            outOfStock,
+            comingSoon,
+            // ...
+          }: Readonly<{
+            outOfStock?: boolean;
+            comingSoon?: boolean;
+            // ...
+          }> = request.validateAndProcessURI_QueryParameters({
+
+            outOfStock: {
+
+              type: Boolean,
+
+              preValidationModifications:
+
+                  (rawValue: unknown): unknown => {
+
+                    if (isString(rawValue)) {
+
+                      if (rawValue === "true") {
+                        return true;
+                      }
+
+
+                      if (rawValue === "false") {
+                        return false;
+                      }
+                    }
+
+
+                    return rawValue;
+
+                  },
+
+              isUndefinedForbidden: false,
+              isNullForbidden: true
+
+            },
+
+            // Same for the other two boolean parameters
+
+            // ...
+
+          });
+
+          // ...
 
           return response.submitWithSuccess({
             HTML_Content: "<h1>Products list</h1>"
           });
 
         }
+
+    p.Article-Paragraph.
+      The amount of routine code has increased significantly, but can we force the users of our framework to write
+        such an amount of similar code?
+      Of course not, and that's why the #[+ImportantEntity__Code--YDID BooleanQueryParameterDefaultPreValidationModifier]
+        modifier function, containing the code above, was added to the framework:
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript,
+        fileLabel: "Controllers/ProductController.ts"
+      }): :code_listing--yda
+
+        @Controller.RouteHandler({
+          HTTP_Method: HTTP_Methods.get,
+          pathTemplate: "products"
+        })
+        public async generateProductsPage(request: Request, response: Response): Promise<void> {
+
+          const {
+            outOfStock,
+            comingSoon,
+            // ...
+          }: Readonly<{
+            outOfStock?: boolean;
+            comingSoon?: boolean;
+            // ...
+          }> = request.validateAndProcessURI_QueryParameters({
+
+            outOfStock: {
+              preValidationModifications: BooleanQueryParameterDefaultPreValidationModifier,
+              type: Boolean,
+              isUndefinedForbidden: false,
+              isNullForbidden: true
+            },
+
+            comingSoon: {
+              preValidationModifications: BooleanQueryParameterDefaultPreValidationModifier,
+              type: Boolean,
+              isUndefinedForbidden: false,
+              isNullForbidden: true
+            },
+
+            unavailableInUserRegion: {
+              preValidationModifications: BooleanQueryParameterDefaultPreValidationModifier,
+              type: Boolean,
+              isUndefinedForbidden: false,
+              isNullForbidden: true
+            },
+
+            // ...
+
+          });
+
+          console.table({
+            fullOrPartialProductTitle,
+            outOfStock,
+            comingSoon,
+            unavailableInUserRegion,
+            paginationPageNumber,
+            itemsCountPerPaginationPage,
+          });
+
+          // ...
+
+          return response.submitWithSuccess({
+            HTML_Content: "<h1>Products list</h1>"
+          });
+
+        }
+
+    p.Article-Paragraph.
+      Now #[+Term--YDID requests] containing #[+Term--YDID boolean parameters] can already be sent.
+      For example, if the #[+ImportantEntity--YDID URI] includes
+      #[+SecondaryEntity__Code--YDID outOfStock=true&comingSoon=false], the values
+      #[+SecondaryEntity__Code--YDID outOfStock] and #[+SecondaryEntity__Code--YDID comingSoon] will be recognized
+      and converted to the boolean type, while #[+SecondaryEntity__Code--YDID unavailableInUserRegion] will have the
+      value #[+SecondaryEntity__Code--YDID undefined]:
+
+    // TODO (Image)
+
+    p.Article-Paragraph.
+      Additionally, #[+ImportantEntity__Code--YDID BooleanQueryParameterDefaultPreValidationModifier] supports
+        the conversion of #[+Keyword--YDID empty] #[+Term--YDID strings] to #[+ImportantEntity__Code--YDID true] —
+        #[+Keyphrase--YDID with the default deserialization algorithm], such #[+Keyword--YDID empty]
+        #[+Term--YDID strings] occur when no value is specified for a #[+ImportantEntity--YDID URI] #[+Term--YDID key],
+        such as #[+SecondaryEntity__Code--YDID outOfStock] in
+        #[+SecondaryEntity__Code--YDID outOfStock&comingSoon=false].
+
+    p.Article-Paragraph.
+      What else can be improved?
+      It would be good to convert #[+ImportantEntity__Code--YDID undefined] to #[+ImportantEntity__Code--YDID false],
+        since #[+Term--YDID boolean parameters] are called #[+Term--YDID boolean] because they can take
+        #[+Keyword--YDID only] #[+ImportantEntity--YDID 2] values — #[+ImportantEntity__Code--YDID true] and
+        #[+ImportantEntity__Code--YDID false], #[+Keyword--YDID but] #[+Keyword__Contrast--YDID NOT]
+        #[+ImportantEntity__Code--YDID true], #[+ImportantEntity__Code--YDID false], and
+        #[+ImportantEntity__Code--YDID undefined].
+      Thus, a #[+Keyword--YDID NOT] specified #[+Keyword--YDID boolean] #[+Term--YDID parameter]
+        is #[+Keyword--YDID equivalent] to one #[+Keyword__Contrast--YDID explicitly] specified with the value
+        #[+ImportantEntity__Code--YDID false].
+      In the #[+ImportantEntity--YDID RawObjectDataProcessor] #[+ImportantEntity--YDID API], this effect is achieved
+        by replacing #[+ImportantEntity__Code--YDID isUndefinedForbidden: true] with
+        #[+ImportantEntity__Code--YDID undefinedValueSubstitution: false]:
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript,
+        fileLabel: "Controllers/ProductController.ts"
+      }): :code_listing--yda
+
+        @Controller.RouteHandler({
+          HTTP_Method: HTTP_Methods.get,
+          pathTemplate: "products"
+        })
+        public async generateProductsPage(request: Request, response: Response): Promise<void> {
+
+          const {
+            outOfStock,
+            comingSoon,
+            // ...
+          }: Readonly<{
+            outOfStock: boolean;
+            comingSoon: boolean;
+            // ...
+          }> = request.validateAndProcessURI_QueryParameters({
+
+            outOfStock: {
+              preValidationModifications: BooleanQueryParameterDefaultPreValidationModifier,
+              type: Boolean,
+              undefinedValueSubstitution: false,
+              isNullForbidden: true
+            },
+
+            comingSoon: {
+              preValidationModifications: BooleanQueryParameterDefaultPreValidationModifier,
+              type: Boolean,
+              undefinedValueSubstitution: false,
+              isNullForbidden: true
+            },
+
+            unavailableInUserRegion: {
+              preValidationModifications: BooleanQueryParameterDefaultPreValidationModifier,
+              type: Boolean,
+              undefinedValueSubstitution: false,
+              isNullForbidden: true
+            },
+
+            // ...
+
+          });
+
+          // ...
+
+          return response.submitWithSuccess({
+            HTML_Content: "<h1>Products list</h1>"
+          });
+
+        }
+
+
+    //- ╍╍╍ Object Parameters ╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍
+    +Heading--YDF({
+      level: 3,
+      text: localizedSectioning.queryParametersInYDB.$children.objectParameters.$heading,
+      HTML_ID: localizedSectioning.queryParametersInYDB.$children.objectParameters.$anchor
+    }).Article-Heading3
+
+    p.Article-Paragraph.
+      The #[+Keyphrase--YDID default] #[+Term--YDID deserialization] algorithm supports #[+Term--YDID bracket notation]
+        for #[+Keyword--YDID object] type #[+Term--YDID query parameters]:
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({ codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.HTTP }): :code_listing--yda
+        http://localhost:80/products?pagination[pageNumber]=1&pagination[itemsCountPerPage]=20
+
+    p.Article-Paragraph.
+      Now the #[+SecondaryEntity__Code--YDID pagination] #[+Term--YDID key] in the #[+Keyword--YDID deserialized]
+        #[+Term--YDID object] will correspond to a #[+Keyword--YDID child] #[+Term--YDID object]
+        with the #[+Term--YDID properties] #[+SecondaryEntity__Code--YDID pageNumber] and
+        #[+SecondaryEntity__Code--YDID itemsCountPerPage].
+      From the perspective of the #[+ImportantEntity--YDID RawObjectDataProcessor] #[+ImportantEntity--YDID API],
+        it is #[+Keyword--YDID necessary] to validate #[+Keyphrase--YDID not only] the
+        #[+SecondaryEntity__Code--YDID pageNumber] and #[+SecondaryEntity__Code--YDID itemsCountPerPage] #[+Term--YDID properties],
+        but also the #[+SecondaryEntity__Code--YDID pagination] #[+Term--YDID object] as a whole, which means
+        #[+Keyphrase--YDID at least] specifying whether this object is mandatory.
+      It might seem obvious: since the #[+SecondaryEntity__Code--YDID pageNumber] and
+        #[+SecondaryEntity__Code--YDID itemsCountPerPage] #[+Term--YDID properties] are mandatory, then the
+        #[+SecondaryEntity__Code--YDID pagination] #[+Term--YDID object] they belong to must also be mandatory.
+      However, the #[+Term--YDID validator] does #[+Keyword--YDID not] know about the #[+Term--YDID deserialization] algorithm,
+        and a scenario like an optional object with only mandatory properties is #[+Keyword--YDID possible].
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript,
+        fileLabel: "Controllers/ProductController.ts"
+      }): :code_listing--yda
+
+        @Controller.RouteHandler({
+          HTTP_Method: HTTP_Methods.get,
+          pathTemplate: "products"
+        })
+        public async generateProductsPage(request: Request, response: Response): Promise<void> {
+
+          const {
+            fullOrPartialProductTitle,
+            outOfStock,
+            comingSoon,
+            unavailableInUserRegion,
+            pagination: {
+              pageNumber: paginationPageNumber,
+              itemsCountPerPage: itemsCountPerPaginationPage
+            }
+          }: Readonly<{
+            fullOrPartialProductTitle: string;
+            outOfStock: boolean;
+            comingSoon: boolean;
+            unavailableInUserRegion: boolean;
+            pagination: Readonly<{
+              pageNumber: number;
+              itemsCountPerPage: number;
+            }>;
+          }> = request.validateAndProcessURI_QueryParameters({
+
+            pagination: {
+
+              type: Object,
+              isUndefinedForbidden: true,
+              isNullForbidden: true,
+
+              properties: {
+
+                pageNumber: {
+                  preValidationModifications: convertPotentialStringToNumberIfPossible,
+                  type: Number,
+                  isUndefinedForbidden: true,
+                  isNullForbidden: true,
+                  isNaN_Forbidden: true,
+                  numbersSet: RawObjectDataProcessor.NumbersSets.naturalNumber
+                },
+
+                itemsCountPerPage: {
+                  preValidationModifications: convertPotentialStringToNumberIfPossible,
+                  type: Number,
+                  isUndefinedForbidden: true,
+                  isNullForbidden: true,
+                  isNaN_Forbidden: true,
+                  numbersSet: RawObjectDataProcessor.NumbersSets.naturalNumber
+                }
+
+              }
+
+            },
+
+            // ...
+
+          });
+
+          // ...
+
+          console.table({
+            fullOrPartialProductTitle,
+            outOfStock,
+            comingSoon,
+            unavailableInUserRegion,
+            paginationPageNumber,
+            itemsCountPerPaginationPage,
+          });
+
+          return response.submitWithSuccess({
+            HTML_Content: "<h1>Products list</h1>"
+          });
+
+        }
+
+
+    //- ╍╍╍ Arrayed Parameters ╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍
+    +Heading--YDF({
+      level: 3,
+      text: localizedSectioning.queryParametersInYDB.$children.arrayedParameters.$heading,
+      HTML_ID: localizedSectioning.queryParametersInYDB.$children.arrayedParameters.$anchor
+    }).Article-Heading3
+
+    p.Article-Paragraph.
+      The #[+Keyphrase--YDID default] #[+Term--YDID deserialization] algorithm supports #[+Term--YDID bracket notation]
+        for #[+Keyword--YDID arrayed] #[+Term--YDID query parameters].
+      For example:
+      #[+SecondaryEntity__Code--YDID categoriesIDs[0]=1&categoriesIDs[1]=2].
+      In this case, the #[+SecondaryEntity__Code--YDID categoriesIDs] #[+Term--YDID key] in the #[+Keyword--YDID deserialized]
+        #[+Term--YDID object] will correspond to an #[+Term--YDID array] containing values #[+SecondaryEntity__Code--YDID 1] and
+        #[+SecondaryEntity__Code--YDID 2].
+      From the perspective of the #[+ImportantEntity--YDID RawObjectDataProcessor] #[+ImportantEntity--YDID API],
+        you need to validate the #[+Term--YDID array] and its elements:
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript,
+        fileLabel: "Controllers/ProductController.ts"
+      }): :code_listing--yda
+
+        @Controller.RouteHandler({
+          HTTP_Method: HTTP_Methods.get,
+          pathTemplate: "products"
+        })
+        public async generateProductsPage(request: Request, response: Response): Promise<void> {
+
+          const {
+            categoriesIDs
+          }: Readonly<{
+            categoriesIDs: ReadonlyArray<number>;
+          }> = request.validateAndProcessURI_QueryParameters({
+
+            categoriesIDs: {
+
+              type: Array,
+              isUndefinedForbidden: true,
+              isNullForbidden: true,
+
+              elementConstraints: {
+                preValidationModifications: convertPotentialStringToNumberIfPossible,
+                type: Number,
+                numbersSet: RawObjectDataProcessor.NumbersSets.naturalNumber
+              }
+
+            }
+
+          });
+
+          // ...
+
+        }
+
+
+    //- ┅┅┅ Key Renaming ┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅
+    +Heading--YDF({
+      level: 2,
+      text: localizedSectioning.queryParametersInYDB.$children.renamingOfKeys.$heading,
+      HTML_ID: localizedSectioning.queryParametersInYDB.$children.renamingOfKeys.$anchor
+    }).Article-Heading2
+
+    p.Article-Paragraph.
+      Sometimes it's necessary for the #[+Term--YDID key] in the #[+Term--YDID URI] and the #[+Term--YDID key] in the
+        processed #[+Term--YDID object] to be different.
+      For example, it's a common practice to use short names in #[+ImportantEntity--YDID URI] search parameters,
+        such as #[+SecondaryEntity__Code--YDID q] for #[+SecondaryEntity__Code--YDID query] or
+        #[+SecondaryEntity__Code--YDID p] for #[+SecondaryEntity__Code--YDID pageNumber].
+      In #[+ImportantEntity--YDID YDB], this can be achieved using the #[+ImportantEntity__Code--YDID renamedTo]
+        property in the constraints:
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript,
+        fileLabel: "Controllers/ProductController.ts"
+      }): :code_listing--yda
+
+        const {
+          fullOrPartialProductTitle
+        } = request.validateAndProcessURI_QueryParameters({
+          q: {
+            renamedTo: "fullOrPartialProductTitle",
+            type: String,
+            isUndefinedForbidden: false,
+            isNullForbidden: true
+          }
+        });
+
+    p.Article-Paragraph.
+      This allows you to keep your #[+Term--YDID URI]s concise while maintaining expressive and meaningful variable names
+        in your code.

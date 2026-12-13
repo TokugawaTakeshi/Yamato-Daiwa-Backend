@@ -779,7 +779,8 @@ block append SpecificContent
         (например включающий в себя #[+SecondaryEntity__Code--YDID outOfStock=true&comingSoon=false]),
         то #[+Term--YDID параметры поиска] #[+Keyword--YDID не]&nbsp;пройдут валидацию, потому будет возвращён
         ответ со статусом #[+ImportantEntity--YDID 404 Bad Request]:
-
+    //- TODO ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    //- TODO картинка после того как будет установлена новая версия YDEE c поправленным сообщением об ошибке
 
     p.Article-Paragraph.
       Связано это с тем, что #[+Keyword--YDID стандартный] алгоритм #[+Term--YDID десериализации]
@@ -935,6 +936,7 @@ block append SpecificContent
       и приведены к булевскому типу, а  #[+SecondaryEntity__Code--YDID unavailableInUserRegion] будет иметь значение
       #[+SecondaryEntity__Code--YDID undefined]:
 
+    // TODO (Картинка)
 
     p.Article-Paragraph.
       Дополнительно, #[+ImportantEntity__Code--YDID BooleanQueryParameterDefaultPreValidationModifier] поддерживает
@@ -1252,7 +1254,6 @@ block append SpecificContent
               HTML_Content: "<h1>Products list</h1>"
             });
 
-        }
           }
 
 
@@ -1270,6 +1271,7 @@ block append SpecificContent
       Официальная позиция нашей компании по данному вопросу полностью совпадает с тем, что утверждается в
         «Чистом коде»:
 
+    //- TODO Blockquote
     p.Article-Paragraph.
       Имя переменной, функции или класса должно отвечать на все главные вопросы.
       Оно должно сообщить, почему эта переменная (и т. д.) существует, что она делает и как используется.
@@ -1431,9 +1433,233 @@ block append SpecificContent
         а в коде используются те же имена переменных, что и ранее, то прежний уровень понятности кода сохраняется.
 
 
+    //- ╍╍╍ Несколько алгоритмов десериализации ╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍
+    +Heading--YDF({
+      level: 3,
+      text: localizedSectioning.queryParametersInYDB.$children.multipleDeserializingAlgorithms.$heading,
+      HTML_ID: localizedSectioning.queryParametersInYDB.$children.multipleDeserializingAlgorithms.$anchor
+    }).Article-Heading3
+
+    p.Article-Paragraph.
+      #[+Keyphrase--YDID В идеале], в приложении должен быть #[+Keyword--YDID единый] алгоритм
+        #[+Term--YDID десериализации], иначе поддерживаемость приложения значительно усложнится.
+      Тем не&nbsp;менее, если у Вас какой-то особый случай, например переписывание устаревшей
+        #[+ImportantEntity--YDID API] на #[+ImportantEntity--YDID Node.js] без возможности её менять,
+        то использование нескольких алгоритмов #[+Term--YDID десериализации] в #[+ImportantEntity--YDID YDB]
+        #[+Keyword--YDID имеется].
+      Помимо алгоритма #[+Term--YDID десериализации] по умолчанию, мог быть указаны так же:
+
+    dl.Article-DescriptionList
+
+      dt Алгоритм десериализации конкретного маршрута
+      dd Если он указан, то у него #[+Keyword--YDID максимальный] приоритет
+
+      dt Алгоритм десериализации контроллера
+      dd.
+        Актуален для случая с использование #[+Term--YDID контроллеров].
+        Если указан у конкретного #[+Term--YDID контроллера], то для всех маршрутов #[+Keyword--YDID этого]
+          #[+Term--YDID контроллера] данный алгоритм становится алгоритмом по умолчанию.
+        Переопределить его можно #[+Keyword--YDID только] указав алгоритм #[+Term--YDID десериализации]
+        конкретного #[+Term--YDID маршрута].
+
+    p.Article-Paragraph.
+      Как уже было сказано, всё это предназначено для особых случаев, потому и примеры будут довольно синтетическими.
+      Создадим новый файл #[+SecondaryEntity__Code--YDID TestController] с приведённым ниже кодом.
+      Хотя на этот #[+Term--YDID контроллер] необходимо будет сослаться из #[+Term--YDID точки входа], в остальном уже
+        существующие файлы редактировать #[+Keyword--YDID не]&nbsp;надо.
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript,
+        fileLabel: "Controllers/ProductController.ts"
+      }): :code_listing--yda
+        import {
+          Controller,
+          Request,
+          Response,
+          HTTP_Methods,
+          URI_QueryParametersDeserializer
+        } from "@yamato-daiwa/backend";
+        import {
+          convertPotentialStringToNumberIfPossible,
+          ParsedJSON_Object,
+          RawObjectDataProcessor,
+          removeSpecificCharacterFromCertainPosition
+        } from "@yamato-daiwa/es-extensions";
 
 
+        export default class TestController extends Controller {
 
-    //-
+          @Controller.RouteHandler({
+            HTTP_Method: HTTP_Methods.get,
+            pathTemplate: "users"
+          })
+          public async route1(request: Request, response: Response): Promise<void> {
 
+            const {
+              user,
+              settings,
+            }: Readonly<{
+              user: Readonly<{
+                name: string;
+                age: 30;
+              }>;
+              settings: Readonly<{
+                theme: string;
+              }>;
+            }> = request.validateAndProcessURI_QueryParameters({
 
+              user: {
+
+                type: Object,
+                isUndefinedForbidden: true,
+                isNullForbidden: true,
+
+                properties: {
+
+                  name: {
+                    type: String,
+                    isUndefinedForbidden: true,
+                    isNullForbidden: true,
+                    minimalCharactersCount: 1
+                  },
+
+                  age: {
+                    preValidationModifications: convertPotentialStringToNumberIfPossible,
+                    type: Number,
+                    isUndefinedForbidden: true,
+                    isNullForbidden: true,
+                    isNaN_Forbidden: true,
+                    numbersSet: RawObjectDataProcessor.NumbersSets.naturalNumberOrZero
+                  }
+
+                }
+
+              },
+
+               settings: {
+
+                type: Object,
+                isUndefinedForbidden: true,
+                isNullForbidden: true,
+
+                properties: {
+
+                  theme: {
+                    type: String,
+                    isUndefinedForbidden: true,
+                    isNullForbidden: true,
+                    minimalCharactersCount: 1
+                  }
+
+                }
+
+              }
+
+            });
+
+            console.table({
+              user,
+              settings
+            });
+
+            return response.submitWithSuccess({
+              JSON_Content: { user, settings }
+            });
+
+          }
+
+          @Controller.RouteHandler({
+            HTTP_Method: HTTP_Methods.get,
+            pathTemplate: "settings"
+          })
+          public async route2(request: Request, response: Response): Promise<void> {
+
+            const {
+              colors,
+              flags,
+            }: Readonly<{
+              colors: ReadonlyArray<string>;
+              flags: ReadonlyArray<string>;
+            }> = request.validateAndProcessURI_QueryParameters({
+
+              colors: {
+
+                type: Array,
+                undefinedValueSubstitution: [],
+                isNullForbidden: true,
+                areUndefinedElementsForbidden: true,
+                areNullElementsForbidden: true,
+
+                element: {
+                  type: String,
+                  minimalCharactersCount: 1
+                }
+
+              },
+
+              flags: {
+
+                type: Array,
+                undefinedValueSubstitution: [],
+                isNullForbidden: true,
+                areUndefinedElementsForbidden: true,
+                areNullElementsForbidden: true,
+
+                element: {
+                  type: String,
+                  minimalCharactersCount: 1
+                }
+
+              }
+
+            });
+
+            console.table({
+              colors,
+              flags
+            });
+
+            return response.submitWithSuccess({
+              JSON_Content: { colors: [ ...colors ], flags: [ ...flags ] }
+            });
+
+          }
+
+        }
+
+    p.Article-Paragraph.
+      Алгоритм #[+Term--YDID десериализации] #[+Keyphrase--YDID по умолчанию] #[+Keyword--YDID не]&nbsp;поддерживает
+        #[+Term--YDID точечную нотацию] для #[+Term--YDID объектов], а потому #[+Keyphrase--YDID на данный момент]
+        #[+Term--YDID запрос] наподобие нижеследующего #[+Keyword--YDID не]&nbsp;пройдёт валидацию.
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({ codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.HTTP }): :code_listing--yda
+        GET http://localhost:80/users?user.name=John&user.age=30&settings.theme=dark
+
+    p.Article-Paragraph.
+      Допустим нам нужно чтобы для всех #[+Term--YDID запросов] #[+Keyphrase--YDID данного #[+Term--YDID контроллера]]
+        подобная нотация поддерживалось.
+      Для этого следует определить #[+Term--YDID поле] #[+ImportantEntity__Code--YDID URI_QueryParametersDeserializer],
+        имеющего тип #[+Term--YDID «функция»].
+      Данная функция принимает #[+Keyword--YDID один] #[+Term--YDID параметр] #[+Keyword--YDID строкового]
+        #[+Term--YDID типа] и должен возвратить значение типа #[+ImportantEntity__Code--YDID ParsedJSON_Object],
+        который определён в библиотеке #[+ImportantEntity__Code--YDID @yamato-daiwa/es-extensions] как:
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({ codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.HTTP }): :code_listing--yda
+        GET http://localhost:80/users?user.name=John&user.age=30&settings.theme=dark
+
+        export type ParsedJSON_Object = { [key: string]: ParsedJSON_NestedProperty; };
+
+        export type ParsedJSON_NestedProperty =
+            number | string | boolean | null | ParsedJSON_Object | ParsedJSON_Array | undefined;
+
+        export type ParsedJSON_Array = Array<ParsedJSON_NestedProperty>;
+
+    p.Article-Paragraph.
+      Воспользуемся библиотекой #[+ImportantEntity__Code--YDID qs] для того, чтобы выполнить десериализацию.
+      Хотя #[+ImportantEntity--YDID YDB] использует эту библиотеку, он её #[+Keyword--YDID не]&nbsp;реэкспортирует,
+        потому её нужно будет установить в свой проект.
+
+    //- TODO

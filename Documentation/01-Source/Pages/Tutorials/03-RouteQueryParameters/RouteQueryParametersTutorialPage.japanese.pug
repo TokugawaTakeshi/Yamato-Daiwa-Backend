@@ -730,6 +730,471 @@ block append SpecificContent
         （例えば#[+SecondaryEntity__Code--YDID outOfStock=true&comingSoon=false]）を送信すると、
         #[+Term--YDID クエリパラメータ]はバリデーションを通過できず、#[+ImportantEntity--YDID 400 Bad Request]#[+Term--YDID レスポンス]が
         返される。
+    //- TODO ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    //- TODO エラーメッセージが修正された新しいYDEEがインストールされたら画像を挿入
+
+    p.Article-Paragraph
+      | これは、#[+Keyword--YDID 標準の]#[+Term--YDID デセリアライズ]アルゴリズムが、各値を#[+ImportantEntity__Code--YDID true]や
+      | #[+ImportantEntity__Code--YDID false]という文字列と比較して#[+Term--YDID 真偽値]に変換するチェックを#[+Keyword--YDID 行わない]ためである。
+      | 解析に計算リソースを費やさないという意味では、これは好ましい。
+      | しかし、#[+Term--YDID 数値]の場合と同様に、#[+Term--YDID バリデーション前変換]機能を利用できる。
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript,
+        fileLabel: "Controllers/ProductController.ts"
+      }): :code_listing--yda
+
+        @Controller.RouteHandler({
+          HTTP_Method: HTTP_Methods.get,
+          pathTemplate: "products"
+        })
+        public async generateProductsPage(request: Request, response: Response): Promise<void> {
+
+          const {
+            outOfStock,
+            comingSoon,
+            // ...
+          }: Readonly<{
+            outOfStock?: boolean;
+            comingSoon?: boolean;
+            // ...
+          }> = request.validateAndProcessURI_QueryParameters({
+
+            outOfStock: {
+
+              type: Boolean,
+
+              preValidationModifications:
+
+                  (rawValue: unknown): unknown => {
+
+                    if (isString(rawValue)) {
+
+                      if (rawValue === "true") {
+                        return true;
+                      }
+
+
+                      if (rawValue === "false") {
+                        return false;
+                      }
+                    }
+
+
+                    return rawValue;
+
+                  },
+
+              isUndefinedForbidden: false,
+              isNullForbidden: true
+
+            },
+
+            // 他の2つの真偽値パラメータも同様
+
+            // ...
+
+          });
+
+          // ...
+
+          return response.submitWithSuccess({
+            HTML_Content: "<h1>Products list</h1>"
           });
 
         }
+
+    p.Article-Paragraph
+      | ルーチン的なコードが大幅に増えてしまった。しかし、我々のフレームワークのユーザーにこれほど大量の似たようなコードを書かせるわけにはいかない。
+      | そのため、上記のコードを含む修飾関数 #[+ImportantEntity__Code--YDID BooleanQueryParameterDefaultPreValidationModifier] をフレームワークに追加した。
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript,
+        fileLabel: "Controllers/ProductController.ts"
+      }): :code_listing--yda
+
+        @Controller.RouteHandler({
+          HTTP_Method: HTTP_Methods.get,
+          pathTemplate: "products"
+        })
+        public async generateProductsPage(request: Request, response: Response): Promise<void> {
+
+          const {
+            outOfStock,
+            comingSoon,
+            // ...
+          }: Readonly<{
+            outOfStock?: boolean;
+            comingSoon?: boolean;
+            // ...
+          }> = request.validateAndProcessURI_QueryParameters({
+
+            outOfStock: {
+              preValidationModifications: BooleanQueryParameterDefaultPreValidationModifier,
+              type: Boolean,
+              isUndefinedForbidden: false,
+              isNullForbidden: true
+            },
+
+            comingSoon: {
+              preValidationModifications: BooleanQueryParameterDefaultPreValidationModifier,
+              type: Boolean,
+              isUndefinedForbidden: false,
+              isNullForbidden: true
+            },
+
+            unavailableInUserRegion: {
+              preValidationModifications: BooleanQueryParameterDefaultPreValidationModifier,
+              type: Boolean,
+              isUndefinedForbidden: false,
+              isNullForbidden: true
+            },
+
+            // ...
+
+          });
+
+          console.table({
+            fullOrPartialProductTitle,
+            outOfStock,
+            comingSoon,
+            unavailableInUserRegion,
+            paginationPageNumber,
+            itemsCountPerPaginationPage,
+          });
+
+          // ...
+
+          return response.submitWithSuccess({
+            HTML_Content: "<h1>Products list</h1>"
+          });
+
+        }
+
+    p.Article-Paragraph
+      | これで、#[+Term--YDID 真偽値パラメータ]を含む#[+Term--YDID リクエスト]を送信できるようになった。
+      | 例えば、#[+ImportantEntity--YDID URI]に#[+SecondaryEntity__Code--YDID outOfStock=true&comingSoon=false]が含まれる場合、
+      | #[+SecondaryEntity__Code--YDID outOfStock]と#[+SecondaryEntity__Code--YDID comingSoon]の値は認識され、
+      | 真偽値型に変換される。一方、#[+SecondaryEntity__Code--YDID unavailableInUserRegion]は
+      | #[+SecondaryEntity__Code--YDID undefined]となる。
+
+    // TODO (画像)
+
+    p.Article-Paragraph
+      | さらに、#[+ImportantEntity__Code--YDID BooleanQueryParameterDefaultPreValidationModifier]は
+      | #[+Keyword--YDID 空の]#[+Term--YDID 文字列]を#[+ImportantEntity__Code--YDID true]に変換することもサポートしている。
+      | #[+Keyphrase--YDID デフォルトのデセリアライズアルゴリズムでは]、#[+ImportantEntity--YDID URI]の#[+Term--YDID キー]に
+      | #[+SecondaryEntity__Code--YDID outOfStock&comingSoon=false]のように値が指定されていない場合に、
+      | このような#[+Keyword--YDID 空の]#[+Term--YDID 文字列]が発生する。
+
+    p.Article-Paragraph
+      | 他に改善できる点はあるだろうか。
+      | #[+ImportantEntity__Code--YDID undefined]を#[+ImportantEntity__Code--YDID false]に変換できると良いだろう。
+      | #[+Term--YDID 真偽値パラメータ]は、#[+ImportantEntity__Code--YDID true]、#[+ImportantEntity__Code--YDID false]、
+      | #[+ImportantEntity__Code--YDID undefined]の3値ではなく、#[+Keyword--YDID 2つの]値（#[+ImportantEntity__Code--YDID true]または#[+ImportantEntity__Code--YDID false]）
+      | のみを取るべきだからだ。
+      | つまり、指定#[+Keyword--YDID されていない]#[+Keyword--YDID 真偽値]#[+Term--YDID パラメータ]は、
+      | #[+Keyword__Contrast--YDID 明示的に]#[+ImportantEntity__Code--YDID false]を指定した場合と#[+Keyword--YDID 同等]である。
+      | #[+ImportantEntity--YDID RawObjectDataProcessor]の#[+ImportantEntity--YDID API]では、
+      | #[+ImportantEntity__Code--YDID isUndefinedForbidden: true]を#[+ImportantEntity__Code--YDID undefinedValueSubstitution: false]
+      | に置き換えることでこの動作を実現できる。
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript,
+        fileLabel: "Controllers/ProductController.ts"
+      }): :code_listing--yda
+
+        @Controller.RouteHandler({
+          HTTP_Method: HTTP_Methods.get,
+          pathTemplate: "products"
+        })
+        public async generateProductsPage(request: Request, response: Response): Promise<void> {
+
+          const {
+            outOfStock,
+            comingSoon,
+            // ...
+          }: Readonly<{
+            outOfStock: boolean;
+            comingSoon: boolean;
+            // ...
+          }> = request.validateAndProcessURI_QueryParameters({
+
+            outOfStock: {
+              preValidationModifications: BooleanQueryParameterDefaultPreValidationModifier,
+              type: Boolean,
+              undefinedValueSubstitution: false,
+              isNullForbidden: true
+            },
+
+            comingSoon: {
+              preValidationModifications: BooleanQueryParameterDefaultPreValidationModifier,
+              type: Boolean,
+              undefinedValueSubstitution: false,
+              isNullForbidden: true
+            },
+
+            unavailableInUserRegion: {
+              preValidationModifications: BooleanQueryParameterDefaultPreValidationModifier,
+              type: Boolean,
+              undefinedValueSubstitution: false,
+              isNullForbidden: true
+            },
+
+            // ...
+
+          });
+
+          // ...
+
+          return response.submitWithSuccess({
+            HTML_Content: "<h1>Products list</h1>"
+          });
+
+        }
+
+
+    //- ╍╍╍ オブジェクトパラメータ ╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍
+    +Heading--YDF({
+      level: 3,
+      text: localizedSectioning.queryParametersInYDB.$children.objectParameters.$heading,
+      HTML_ID: localizedSectioning.queryParametersInYDB.$children.objectParameters.$anchor
+    }).Article-Heading3
+
+    p.Article-Paragraph
+      | #[+Keyphrase--YDID デフォルトの]#[+Term--YDID デセリアライズ]アルゴリズムは、#[+Keyword--YDID オブジェクト]型の
+      | #[+Term--YDID クエリパラメータ]に対して#[+Term--YDID 角括弧記法]をサポートしている。
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({ codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.HTTP }): :code_listing--yda
+        http://localhost:80/products?pagination[pageNumber]=1&pagination[itemsCountPerPage]=20
+
+    p.Article-Paragraph
+      | これにより、#[+Keyword--YDID デセリアライズされた]#[+Term--YDID オブジェクト]内の#[+SecondaryEntity__Code--YDID pagination]キーは、
+      | #[+SecondaryEntity__Code--YDID pageNumber]と#[+SecondaryEntity__Code--YDID itemsCountPerPage]プロパティを持つ
+      | #[+Keyword--YDID 子]#[+Term--YDID オブジェクト]に対応することになる。
+      | #[+ImportantEntity--YDID RawObjectDataProcessor]の#[+ImportantEntity--YDID API]の観点からは、
+      | #[+SecondaryEntity__Code--YDID pageNumber]と#[+SecondaryEntity__Code--YDID itemsCountPerPage]だけでなく、
+      | #[+SecondaryEntity__Code--YDID pagination]オブジェクト全体もバリデーションする#[+Keyword--YDID 必要がある]。
+      | これには、#[+Keyphrase--YDID 少なくとも]そのオブジェクトが必須かどうかを指定することが含まれる。
+      | プロパティが必須であれば、それを含むオブジェクトも必須であると考えるのは当然に思えるかもしれない。
+      | しかし、#[+Term--YDID バリデータ]は#[+Term--YDID デセリアライズ]のアルゴリズムを知らないため、
+      | 「必須プロパティのみを持つが、オブジェクト自体は任意」というシナリオも#[+Keyword--YDID あり得る]のだ。
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript,
+        fileLabel: "Controllers/ProductController.ts"
+      }): :code_listing--yda
+
+        @Controller.RouteHandler({
+          HTTP_Method: HTTP_Methods.get,
+          pathTemplate: "products"
+        })
+        public async generateProductsPage(request: Request, response: Response): Promise<void> {
+
+          const {
+            fullOrPartialProductTitle,
+            outOfStock,
+            comingSoon,
+            unavailableInUserRegion,
+            pagination: {
+              pageNumber: paginationPageNumber,
+              itemsCountPerPage: itemsCountPerPaginationPage
+            }
+          }: Readonly<{
+            fullOrPartialProductTitle: string;
+            outOfStock: boolean;
+            comingSoon: boolean;
+            unavailableInUserRegion: boolean;
+            pagination: Readonly<{
+              pageNumber: number;
+              itemsCountPerPage: number;
+            }>;
+          }> = request.validateAndProcessURI_QueryParameters({
+
+            pagination: {
+
+              type: Object,
+              isUndefinedForbidden: true,
+              isNullForbidden: true,
+
+              properties: {
+
+                pageNumber: {
+                  preValidationModifications: convertPotentialStringToNumberIfPossible,
+                  type: Number,
+                  isUndefinedForbidden: true,
+                  isNullForbidden: true,
+                  isNaN_Forbidden: true,
+                  numbersSet: RawObjectDataProcessor.NumbersSets.naturalNumber
+                },
+
+                itemsCountPerPage: {
+                  preValidationModifications: convertPotentialStringToNumberIfPossible,
+                  type: Number,
+                  isUndefinedForbidden: true,
+                  isNullForbidden: true,
+                  isNaN_Forbidden: true,
+                  numbersSet: RawObjectDataProcessor.NumbersSets.naturalNumber
+                }
+
+              }
+
+            },
+
+            // ...
+
+          });
+
+          // ...
+
+          console.table({
+            fullOrPartialProductTitle,
+            outOfStock,
+            comingSoon,
+            unavailableInUserRegion,
+            paginationPageNumber,
+            itemsCountPerPaginationPage,
+          });
+
+          return response.submitWithSuccess({
+            HTML_Content: "<h1>Products list</h1>"
+          });
+
+        }
+
+
+    //- ╍╍╍ 配列パラメータ ╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍╍
+    +Heading--YDF({
+      level: 3,
+      text: localizedSectioning.queryParametersInYDB.$children.arrayedParameters.$heading,
+      HTML_ID: localizedSectioning.queryParametersInYDB.$children.arrayedParameters.$anchor
+    }).Article-Heading3
+
+    p.Article-Paragraph
+      | #[+Keyphrase--YDID デフォルトの]#[+Term--YDID デセリアライズ]アルゴリズムは、#[+Keyword--YDID 配列]型の
+      | #[+Term--YDID クエリパラメータ]に対して#[+Term--YDID 角括弧記法]をサポートしている。
+      | 例えば、#[+SecondaryEntity__Code--YDID categoriesIDs[0]=1&categoriesIDs[1]=2] のような形式だ。
+      | この場合、#[+Keyword--YDID デセリアライズされた]#[+Term--YDID オブジェクト]内の
+      | #[+SecondaryEntity__Code--YDID categoriesIDs]キーは、値#[+SecondaryEntity__Code--YDID 1]と
+      | #[+SecondaryEntity__Code--YDID 2]を含む#[+Term--YDID 配列]に対応する。
+      | #[+ImportantEntity--YDID RawObjectDataProcessor]の#[+ImportantEntity--YDID API]の観点からは、
+      | #[+Term--YDID 配列]自体とその要素の両方をバリデーションする必要がある。
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript,
+        fileLabel: "Controllers/ProductController.ts"
+      }): :code_listing--yda
+
+        @Controller.RouteHandler({
+          HTTP_Method: HTTP_Methods.get,
+          pathTemplate: "products"
+        })
+        public async generateProductsPage(request: Request, response: Response): Promise<void> {
+
+          const {
+            categoriesIDs
+          }: Readonly<{
+            categoriesIDs: ReadonlyArray<number>;
+          }> = request.validateAndProcessURI_QueryParameters({
+
+            categoriesIDs: {
+
+              type: Array,
+              isUndefinedForbidden: true,
+              isNullForbidden: true,
+
+              elementConstraints: {
+                preValidationModifications: convertPotentialStringToNumberIfPossible,
+                type: Number,
+                numbersSet: RawObjectDataProcessor.NumbersSets.naturalNumber
+              }
+
+            }
+
+          });
+
+          // ...
+
+        }
+
+
+    //- ┅┅┅ キーのリネーム ┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅
+    +Heading--YDF({
+      level: 2,
+      text: localizedSectioning.queryParametersInYDB.$children.renamingOfKeys.$heading,
+      HTML_ID: localizedSectioning.queryParametersInYDB.$children.renamingOfKeys.$anchor
+    }).Article-Heading2
+
+    p.Article-Paragraph
+      | #[+Term--YDID URI]内の#[+Term--YDID キー]と、処理後の#[+Term--YDID オブジェクト]内の#[+Term--YDID キー]を
+      | 別々にしたい場合がある。
+      | 例えば、#[+ImportantEntity--YDID URI]の探索パラメータでは、#[+SecondaryEntity__Code--YDID query]の代わりに
+      | #[+SecondaryEntity__Code--YDID q]、#[+SecondaryEntity__Code--YDID pageNumber]の代わりに
+      | #[+SecondaryEntity__Code--YDID p]のような短い名前を使うのが一般的だ。
+      | #[+ImportantEntity--YDID YDB]では、制約内の #[+ImportantEntity__Code--YDID renamedTo] プロパティを
+      | 使用してこれを実現できる。
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript,
+        fileLabel: "Controllers/ProductController.ts"
+      }): :code_listing--yda
+
+        const {
+          fullOrPartialProductTitle
+        } = request.validateAndProcessURI_QueryParameters({
+          q: {
+            renamedTo: "fullOrPartialProductTitle",
+            type: String,
+            isUndefinedForbidden: false,
+            isNullForbidden: true
+          }
+        });
+
+    p.Article-Paragraph
+      | これにより、#[+Term--YDID URI]を簡潔に保ちつつ、コード内では表現力豊かで意味のある変数名を維持できる。
+
+
+    //- ┅┅┅ 逆シリアル化の複数のアルゴリズム ┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅┅
+    +Heading--YDF({
+      level: 2,
+      text: localizedSectioning.queryParametersInYDB.$children.multipleDeserializingAlgorithms.$heading,
+      HTML_ID: localizedSectioning.queryParametersInYDB.$children.multipleDeserializingAlgorithms.$anchor
+    }).Article-Heading2
+
+    p.Article-Paragraph
+      | #[+Term--YDID デセリアライズ]の#[+Keyphrase--YDID デフォルトの]アルゴリズムは、#[+Term--YDID オブジェクト]に対して
+      | #[+Term--YDID ドット記法]をサポート#[+Keyword--YDID していない]ため、現時点では次のような#[+Term--YDID リクエスト]は
+      | バリデーションを通過しない。
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({ codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.HTTP }): :code_listing--yda
+        GET http://localhost:80/users?user.name=John&user.age=30&settings.theme=dark
+
+    p.Article-Paragraph
+      | この#[+Term--YDID コントローラ]のすべての#[+Term--YDID リクエスト]に対して、このような記法をサポートしたいとする。
+      | そのためには、型が「関数」である #[+ImportantEntity__Code--YDID URI_QueryParametersDeserializer] #[+Term--YDID フィールド]を定義する必要がある。
+      | この関数は1つの#[+Keyword--YDID 文字列]型の#[+Term--YDID パラメータ]を受け取り、#[+ImportantEntity__Code--YDID @yamato-daiwa/es-extensions]ライブラリで定義されている
+      | #[+ImportantEntity__Code--YDID ParsedJSON_Object]型の値を返す必要がある。
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({ codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript }): :code_listing--yda
+        export type ParsedJSON_Object = { [key: string]: ParsedJSON_NestedProperty; };
+
+        export type ParsedJSON_NestedProperty =
+            number | string | boolean | null | ParsedJSON_Object | ParsedJSON_Array | undefined;
+
+        export type ParsedJSON_Array = Array<ParsedJSON_NestedProperty>;
+
+    p.Article-Paragraph
+      | デセリアライズを実行するために、#[+ImportantEntity__Code--YDID qs]ライブラリを使用しよう。
+      | #[+ImportantEntity--YDID YDB]はこのライブラリを内部で使用しているが、再エクスポートはしていないため、
+      | 自分のプロジェクトにインストールする必要がある。
+
+

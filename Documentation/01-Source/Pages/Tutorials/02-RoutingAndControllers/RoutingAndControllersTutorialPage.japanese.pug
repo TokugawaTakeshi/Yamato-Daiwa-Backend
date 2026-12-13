@@ -716,3 +716,478 @@ block append SpecificContent
       p.Article-Paragraph.
         これらの用語は#[+Keyword--YDID 一般的な]ものであり、#[+ImportantEntity--YDID YDB]フレームワーク固有のものではないが、
           経験の浅いプログラマは混乱する事が有る。
+    //- TODO ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    p.Article-Paragraph.
+      #[+ImportantEntity__Code--YDID request]オブジェクト自体（当然、#[+SecondaryEntity--YDID Express.js]の#[+ImportantEntity__Code--YDID Express.Request]とは#[+Keyword--YDID 異なる]型である）には#[+Term--YDID ジェネリクス引数]は存在しない。
+      #[+Term--YDID ルートパラメータ]にアクセスするには、#[+ImportantEntity__Code--YDID request]オブジェクトの
+        #[+ImportantEntity__Code--YDID validateAndProcessRoutePathParameters]メソッドを呼び出す。その際：
+
+    ul.Article-UnorderedList
+
+      li.
+        #[+Keyword--YDID 1つの]オブジェクトとして表現される#[+Term__Contrast--YDID ルートパラメータ]を、
+          #[+ImportantEntity__Code--YDID validateAndProcessRoutePathParameters]メソッド呼び出し時の
+          #[+Term--YDID ジェネリクス引数]として指定する#[+Keyword--YDID 必要]がある。
+        このメソッドの#[+Term--YDID ジェネリクス引数]は#[+Keyword--YDID 1つ]だけだ。
+
+      li
+        | #[+Term--YDID メソッドの引数]には、
+        |
+        +Link--YDF({
+          endorsedExternalURI: sharedExternalLinks.YamatoDaiwaES_Extensions.RawObjectDataProcessor.PropertiesSpecification
+        }) RawObjectDataProcessor
+        |   形式のバリデーションルールを渡す。これは
+        |
+        +Link--YDF({
+          endorsedExternalURI: sharedExternalLinks.YamatoDaiwaES_Extensions.top,
+        }) @yamato-daiwa/es-extensions
+        |   ライブラリの機能だ。
+        | 今回の例では、#[+Term--YDID ルートパラメータ] #[+SecondaryEntity__Code--YDID PRODUCT_ID] が
+        |   #[+Keyword--YDID 必須]（#[+Keyword--YDID undefined]も#[+Keyword--YDID null]も許可しない）の
+        |   #[+Term--YDID 数値]であることを指定している。
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({ codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript }): :code_listing--yda
+        import { Server, Request, Response, ProtocolDependentDefaultPorts, HTTP_Methods } from "@yamato-daiwa/backend";
+
+        Server.initializeAndStart({
+          IP_Address: "127.0.0.1",
+          HTTP: { port: ProtocolDependentDefaultPorts.HTTP },
+          routing: [
+
+            {
+              HTTP_Method: HTTP_Methods.get,
+              pathTemplate: "products/:PRODUCT_ID",
+              async handler(request: Request, response: Response): Promise<void> {
+
+                const targetProductID: number = request.validateAndProcessRoutePathParameters<{ PRODUCT_ID: number; }>({
+                  PRODUCT_ID: {
+                    preValidationModifications: convertPotentialStringToIntegerIfPossible,
+                    type: Number,
+                    numbersSet: RawObjectDataProcessor.NumbersSets.naturalNumberOrZero,
+                    isUndefinedForbidden: true,
+                    isNullForbidden: true
+                  }
+                }).PRODUCT_ID;
+
+                return response.submitWithSuccess({
+                  HTML_Content: `<h1>商品ID: ${ targetProductID }</h1>`
+                });
+
+              }
+            },
+
+            // ...
+
+          ]
+        });
+
+    +QuestionAndAnswerBox--YDF({
+      type: QuestionAndAnswerBox__YDF.Types.criticism,
+      question: "コード量が増えた。Express.jsの方がシンプルで綺麗だった。"
+    }).
+      第一に、上記の例は#[+Keyword__Contrast--YDID 等価ではない]。Express.jsの例には#[+Term--YDID ルートパラメータ]のバリデーションが含まれていないからだ。
+      第二に、そう言う人は#[+Keyword--YDID 初期]コードを素早く書くことに#[+Keyword--YDID 集中]しており、コードの保守性や論理エラーの確率を最小限に抑えることを重視していない。
+      コード量が少ないことが常に保守性を高めるわけではなく、#[+Keyword--YDID 時には]#[+Keyword--YDID 矛盾]することさえある。
+      コードが多いこと#[+Keyphrase--YDID 自体]は#[+Keyword--YDID 良くも]#[+Keyword__Contrast--YDID 悪くも]ない。重要なのは、そのコード量に#[+Keyphrase--YDID 妥当な理由があるか]、あるいは保守性を損なわずに簡略化できるかどうかだ。
+      #[+Keyphrase--YDID 今回の場合]、その理由は#[+Keyword--YDID 明確]だ。
+
+    p.Article-Paragraph.
+      #[+ImportantEntity__Code--YDID validateAndProcessRoutePathParameters]メソッドの呼び出し時にバリデーションルールの指定が#[+Keyword--YDID 必須]であるため、
+        このメソッドはプログラマに対して、#[+Term--YDID ジェネリクス引数]で指定した型へのキャストをバリデーションで補強することを#[+Keyword--YDID 強制]する。
+      もちろん、前述した#[+ImportantEntity--YDID TypeScript]の制限により、バリデーションルールが#[+Term--YDID ジェネリクス引数]で指定した型と一致しない可能性はある。
+        しかし、単なる型キャストよりははるかに優れており、実務上、このような制限があってもエラーの確率は#[+Keyword--YDID 大幅に]#[+Keyword__Contrast--YDID 低下]する。
+      レッスンの最後では、さらにコードを改善し、エラーの確率をより低減させる。
+
+
+    //- ─── 数値のパスパラメータ ──────────────────────────────────────────────────────────────────────────────────────
+    +Heading--YDF({
+      level: 4,
+      text: localizedSectioning.routingInYDB.$children.pathParameters.$children.numeric.$heading,
+      HTML_ID: localizedSectioning.routingInYDB.$children.pathParameters.$children.numeric.$anchor
+    }).Article-Heading4
+
+    p.Article-Paragraph.
+      #[+Keyphrase--YDID 一見すると]、#[+SecondaryEntity__Code--YDID https://example.com/products/1]における#[+SecondaryEntity__Code--YDID 1]が#[+Term--YDID 数値]であることは明らかだ。
+      しかし、#[+Keyword--YDID 大部分]のフレームワーク（Node.jsに限らない）は、#[+Keyphrase--YDID デフォルトで]
+        #[+Term--YDID ルートパスパラメータ]を#[+Keyword--YDID 文字列]として抽出する（これは#[+ImportantEntity--YDID URI]自体が#[+Keyword--YDID 文字列]であり、
+        #[+Keyword--YDID すべて]の#[+ImportantEntity--YDID URI]において#[+Keyword--YDID すべて]の#[+Term--YDID ルートパラメータ]を数値に変換しようとするのは、
+        たとえ僅かであっても#[+Keyword--YDID 無駄な]計算リソースの消費だからという#[+Keyword__Contrast--YDID 当然]の理由によるものだ）。
+      したがって、以前のコードでは#[+Term--YDID ルート]#[+SecondaryEntity__Code--YDID /products/:PRODUCT_ID]に対して
+        #[+SecondaryEntity__Code--YDID 1]だけでなく、#[+Keyword--YDID 任意の]文字と数字の#[+Keyword__Contrast--YDID 組み合わせ]を指定できてしまう。
+
+    p.Article-Paragraph.
+      しかし、時として#[+Keyword--YDID 特定]の#[+Term--YDID ルートパスパラメータ]が#[+Term--YDID 数値]であることを必要とする場合がある。
+      特に、データベースに実体を保存する際は数値の#[+Term--YDID キー]がよく使われ、通常は#[+Keyword--YDID 非負]の#[+Keyword__Contrast--YDID 整数]だ
+        （#[+Term--YDID SQLリクエスト]の形成時には再び#[+Term--YDID 文字列]に変換されるが、ルーティングの段階で数値#[+Term--YDID 型]を意識する必要がある場合もあるし、
+        すべての#[+Term--YDID データベース管理システム]が#[+ImportantEntity--YDID SQL]を使用しているわけでもない）。
+      言い換えれば、#[+SecondaryEntity__Code--YDID http://127.0.0.1/products/1.2] や
+        #[+SecondaryEntity__Code--YDID http://127.0.0.1/products/-3] といった#[+ImportantEntity--YDID URI]は、
+        数値を含んではいるものの、我々にとっては#[+Keyword--YDID 不正]とみなされるべきだ。
+
+    p.Article-Paragraph.
+      #[+SecondaryEntity--YDID Express.js]などのフレームワークでは、#[+Term--YDID ルートパラメータ]の定義時に#[+Term--YDID 数字]のみを許可する
+        #[+Term--YDID 正規表現]を指定できるが、サードパーティ製ライブラリなしでは、その#[+Term--YDID パラメータ]を数値#[+Term--YDID タイプ]に変換する作業は依然として必要だ。
+
+    +CodeViewer--YDF
+      +CodeViewer-TabPanel--YDF({ codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript })
+
+        +CodeViewer-PartialListing--YDF: :code_listing--yda
+          import type { Express as ExpressApplication } from "express";
+          import type Express from "express";
+          import createExpressApplication from "express";
+
+
+          const expressApplication: ExpressApplication = createExpressApplication();
+
+          expressApplication.get(
+            "/products/:ID(\\d+)",
+            (request: Express.Request<{ ID: string; }>, response: Express.Response): void => {
+              console.log(typeof request.params.ID);
+        +CodeViewer-Explanation--YDF.
+          IDが数字で構成されていることが保証されていても（そうでなければこの#[+Term--YDID ルートハンドラ]は呼ばれない）、
+            コンソールには#[+SecondaryEntity__Code--YDID string]と出力される。
+          これを#[+Keyphrase--YDID 数値として]扱う前に、#[+ImportantEntity__Code--YDID Number()]や
+            #[+ImportantEntity__Code--YDID parseInt]（整数型が必要な場合）を使って数値#[+Term--YDID 型]に変換する必要がある。
+        +CodeViewer-PartialListing--YDF: :code_listing--yda
+              response.send(`<h1>商品ID: ${ request.params.ID }</h1>`);
+            }
+          );
+
+          expressApplication.listen(80, "127.0.0.1");
+
+    p.Article-Paragraph.
+      #[+ImportantEntity--YDID YDB]の場合、#[+ImportantEntity__Code--YDID validateAndProcessRoutePathParameters]（「ルートパスパラメータをバリデーションし処理する」）
+        というメソッド名が示す通り、このメソッドはバリデーションを行うだけでなく、値を処理（特に数値型への変換）することもできる。
+      これは非常に簡単だが、この操作について詳しく解説する必要がある。
+
+    ul.Article-UnorderedList
+
+      li.
+        数値#[+Term--YDID 型]への変換を行うには（#[+Keyword--YDID 最初]は#[+Keyword__Contrast--YDID すべて]の#[+Term--YDID ルートパスパラメータ]が
+          #[+Keyword--YDID 文字列]であり、変換は#[+Keyphrase--YDID リクエストに応じて]行われることを再確認してほしい）、
+          #[+ImportantEntity--YDID RawObjectDataProcessor]の#[+Term--YDID API]において
+          #[+Term--YDID 「プリバリデーション変換」]と呼ばれる機能を使用する。
+        これは本質的に、#[+ImportantEntity__Code--YDID unknown]型の値を受け取り、目的に応じて変換した値またはそのままの値を返す
+          #[+Term--YDID 関数]、または#[+Term__Contrast--YDID 関数]の配列だ。
+        今回のケースでは、#[+Keyword--YDID 文字列]の値を#[+Keyphrase--YDID それが有効な数値を含んでいる場合にのみ]#[+Keyword--YDID 数値]に変換する必要がある。
+        このような場合に利用できる#[+Keyword--YDID 既製]の#[+Term--YDID 関数]として、
+          #[+ImportantEntity__Code--YDID convertPotentialStringToNumberIfPossible]がある。
+        #[+ImportantEntity__Code--YDID convertPotentialStringToIntegerIfPossible]を使用することも可能だが、
+          #[+Term--YDID 文字列]が整数ではない数値を含んでいた場合に#[+Keyword--YDID 数値]に変換されず、
+          その結果バリデーションエラーメッセージが分かりにくくなる可能性がある。
+
+      li.
+        バリデーションの#[+Keyword--YDID 前]に#[+Term--YDID ルートパラメータ]が#[+Term--YDID 数値]に変換されるようになったので、
+          #[+Keyword--YDID 期待される]#[+Term--YDID 型]の指定#[+ImportantEntity__Code--YDID type: String]を
+          #[+Keyword__Contrast--YDID type: Number]に#[+Keyword--YDID 変更]する必要がある。
+
+      li.
+        #[+ImportantEntity__Code--YDID RawObjectDataProcessor]の#[+Term--YDID API]に従い、期待される型が#[+Term--YDID 数値]である場合は、
+          #[+Term--YDID numbersSet]プロパティを通じて#[+Term--YDID 数値の集合]を指定し、
+          さらに#[+ImportantEntity__Code--YDID NaN]の禁止を設定する#[+Keyword--YDID 必要]がある。
+        #[+Keyword__Contrast--YDID 非負]の#[+Keyword--YDID 整数]（0を含む）のみを許可する場合は、
+          #[+ImportantEntity__Code--YDID RawObjectDataProcessor.NumbersSets.naturalNumberOrZero]を指定する。
+          もし#[+ImportantEntity--YDID 0]を許可しないなら、それは#[+Keyword--YDID 自然数]である
+          #[+ImportantEntity__Code--YDID RawObjectDataProcessor.NumbersSets.naturalNumber]となる。
+        #[+ImportantEntity--YDID NaN]を許可する理由はない。
+
+    +CodeViewer--YDF
+      +CodeViewer-Listing--YDF({ codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript }): :code_listing--yda
+        import { Server, Request, Response, ProtocolDependentDefaultPorts } from "@yamato-daiwa/backend";
+        import {
+          HTTP_Methods,
+          convertPotentialStringToNumberIfPossible,
+          RawObjectDataProcessor
+        } from "@yamato-daiwa/es-extensions";
+
+
+        Server.initializeAndStart({
+          IP_Address: "127.0.0.1",
+          HTTP: { port: ProtocolDependentDefaultPorts.HTTP },
+          routing: [
+
+            {
+              HTTP_Method: HTTP_Methods.get,
+              pathTemplate: "products/:PRODUCT_ID",
+              async handler(request: Request, response: Response): Promise<void> {
+
+                const targetProductID: number = request.validateAndProcessRoutePathParameters<{ PRODUCT_ID: number; }>({
+                  PRODUCT_ID: {
+                    preValidationModifications: convertPotentialStringToNumberIfPossible,
+                    type: Number,
+                    numbersSet: RawObjectDataProcessor.NumbersSets.naturalNumberOrZero,
+                    isNaN_Forbidden: true,
+                    isUndefinedForbidden: true,
+                    isNullForbidden: true
+                  }
+                }).PRODUCT_ID;
+
+                return response.submitWithSuccess({
+                  HTML_Content: `<h1>商品ID: ${ targetProductID }</h1>`
+                });
+
+              }
+            },
+
+            // ...
+
+          ]
+        });
+
+    p.Article-Paragraph.
+      これで、#[+Keyword--YDID 非数値]の#[+Term--YDID パスパラメータ]を含む#[+ImportantEntity--YDID URI]でリクエストを送信しようとすると、以下のエラーが発生する。
+
+    +SingleImageViewer--YDF({
+      imageURI: "@AssociatedWithPages/Tutorials/02-RoutingAndControllers/Images/" +
+          "Tutorials-RoutingAndControllers-NonNumericRoutePathParameterErrorLog",
+      imageAlternateText:
+          "コンソールに赤い文字で「Invalid Route Path Parameters」（不正なルートパスパラメータ）というエラーが表示されている。" +
+          "説明には、数値が期待されていたが実際には文字列であったことが示されている。",
+      autoAspectRatioByYDA: true
+    })
+
+    p.Article-Paragraph.
+      また、#[+Term--YDID 負の数]や#[+Term--YDID 小数]を含む#[+Term--YDID パスパラメータ]でリクエストを送信した場合もバリデーションを通過しないが、
+        今度は#[+Term--YDID パスパラメータ]の値が期待される数値の集合に属していないというエラーメッセージが表示される。
+
+    +SingleImageViewer--YDF({
+      imageURI: "@AssociatedWithPages/Tutorials/02-RoutingAndControllers/Images/" +
+          "Tutorials-RoutingAndControllers-WrongNumberSetAsRoutePathParameterErrorLog",
+      imageAlternateText:
+          "コンソールに赤い文字で「Invalid Route Path Parameters」（不正なルートパスパラメータ）というエラーが表示されている。" +
+          "説明には、期待に反して数値が「自然数または0」の集合に属していないことが示されている。",
+      autoAspectRatioByYDA: true
+    })
+
+
+    //- ━━━ コントローラー ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    +Heading--YDF({
+      level: 3,
+      text: localizedSectioning.routingInYDB.$children.controllers.$heading,
+      HTML_ID: localizedSectioning.routingInYDB.$children.controllers.$anchor
+    }).Article-Heading3
+
+    p.Article-Paragraph.
+      #[+Term--YDID ルート]の数が増えるにつれ、それらをグループ化する必要性が自然と生じてくる。
+      何らかの理由で#[+Term--YDID クラス]を避けるのであれば、#[+Term--YDID ルート]をファイルごとに分けて#[+Term--YDID エントリーポイント]でインポートすることができる。
+      例えば、定義済みの4つのうち2つの#[+Term--YDID ルート]は商品に関連しているため、これらを切り出してみよう。
+
+    +CodeViewer--YDF
+
+      +CodeViewer-Listing--YDF({
+        fileLabel: "Routes/ProductRoutes.ts",
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript
+      }): :code_listing--yda
+        import {
+          Request,
+          Response,
+          HTTP_Methods
+        } from "@yamato-daiwa/backend";
+        import {
+          convertPotentialStringToNumberIfPossible,
+          RawObjectDataProcessor
+        } from "@yamato-daiwa/es-extensions";
+
+
+        export default [
+
+          {
+            HTTP_Method: HTTP_Methods.get,
+            pathTemplate: "/products",
+            async handler(_request: Request, response: Response): Promise<void> {
+              return response.submitWithSuccess({
+                HTML_Content: "<h1>商品一覧</h1>"
+              });
+            }
+          },
+
+          {
+            HTTP_Method: HTTP_Methods.get,
+            pathTemplate: "products/:PRODUCT_ID",
+            async handler(request: Request, response: Response): Promise<void> {
+
+              const targetProductID: number = request.validateAndProcessRoutePathParameters<{ PRODUCT_ID: number; }>({
+                PRODUCT_ID: {
+                  preValidationModifications: convertPotentialStringToNumberIfPossible,
+                  type: Number,
+                  numbersSet: RawObjectDataProcessor.NumbersSets.naturalNumberOrZero,
+                  isNaN_Forbidden: true,
+                  isUndefinedForbidden: true,
+                  isNullForbidden: true
+                }
+              }).PRODUCT_ID;
+
+              return response.submitWithSuccess({
+                HTML_Content: `<h1>商品ID: ${ targetProductID }</h1>`
+              });
+
+            }
+          }
+
+        ];
+
+
+      +CodeViewer-Listing--YDF({
+        fileLabel: "EntryPoint.ts",
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript
+      }): :code_listing--yda
+        import productRoutes from "./Routes/ProductRoutes";
+        import { Server, Request, Response, ProtocolDependentDefaultPorts } from "@yamato-daiwa/backend";
+        import { HTTP_Methods } from "@yamato-daiwa/es-extensions";
+
+
+        /* テストの実行:
+         *  ts-node Step4/EntryPoint-Step4.ts
+         * */
+        Server.initializeAndStart({
+          IP_Address: "127.0.0.1",
+          HTTP: { port: ProtocolDependentDefaultPorts.HTTP },
+          routing: [
+
+             {
+              HTTP_Method: HTTP_Methods.get,
+              pathTemplate: "/",
+              async handler(_request: Request, response: Response): Promise<void> {
+                return response.submitWithSuccess({
+                  HTML_Content: "<h1>トップページ</h1>"
+                });
+              }
+            },
+
+            ...productRoutes,
+
+            {
+              HTTP_Method: HTTP_Methods.get,
+              pathTemplate: "/checkout",
+              async handler(_request: Request, response: Response): Promise<void> {
+                return response.submitWithSuccess({
+                  HTML_Content: "<h1>注文手続き</h1>"
+                });
+              }
+            }
+
+          ]
+        });
+
+
+    p.Article-Paragraph.
+      しかし、#[+Term--YDID オブジェクト指向プログラミング]の深い理解は初心者には難しいかもしれないが、
+        それは極めて多くの用途を持つ強力なツールであり、コードの保守性を確保するための重要な手段でもある。
+      この場合、#[+Term--YDID クラス]は何らかの特徴に基づいて#[+Term--YDID リクエスト]をグループ化する役割を果たす。
+        このような用途（正確には#[+Term--YDID デザインパターン]）は#[+Term--YDID 「コントローラー」]と呼ばれる。
+
+    +CodeViewer--YDF
+
+      +CodeViewer-TabPanel--YDF({
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript,
+        fileLabel: "Controllers/ProductController.ts"
+      })
+
+        +CodeViewer-PartialListing--YDF: :code_listing--yda
+          import { Request, Response, Controller } from "@yamato-daiwa/backend";
+          import {
+            HTTP_Methods,
+            convertPotentialStringToIntegerIfPossible,
+            RawObjectDataProcessor
+          } from "@yamato-daiwa/es-extensions";
+
+
+          export default class ProductController extends Controller {
+
+            @Controller.RouteHandler({
+              HTTP_Method: HTTP_Methods.get,
+              pathTemplate: "products"
+            })
+            public async generateProductsPage(_request: Request, response: Response): Promise<void> {
+        +CodeViewer-Explanation--YDF.
+          #[+ImportantEntity--YDID @Controller.RouteHandler]#[+Term__Contrast--YDID デコレータ関数]の#[+Term--YDID 引数]は、
+            以前#[+ImportantEntity__Code--YDID Server.initializeAndStart({ ... })]の初期化時に渡した
+            #[+ImportantEntity__Code--YDID routing]#[+Term--YDID 配列の要素]と#[+Keyword--YDID ほぼ]同じだ。
+            #[+Keyphrase--YDID コントローラーの場合]の#[+Keyword--YDID 唯一]の違いは、
+            #[+ImportantEntity__Code--YDID handler]プロパティが#[+Keyword--YDID ない]ことだ。
+            デコレートされる#[+Term--YDID クラスのメソッド]自体がリクエストハンドラになるからだ。
+          #[+Term--YDID コントローラークラス]のもう一つの利点は、#[+Keyphrase--YDID メソッドに適切な命名がなされていれば]、
+            特定の#[+Term--YDID ルート]にリクエストを送信したときに何が行われるかが明確になることだ。
+
+        +CodeViewer-PartialListing--YDF: :code_listing--yda
+              return response.submitWithSuccess({
+                HTML_Content: "<h1>商品一覧</h1>"
+              });
+            }
+
+            @Controller.RouteHandler({
+              HTTP_Method: HTTP_Methods.get,
+              pathTemplate: "products/:PRODUCT_ID"
+            })
+            public async generateProductProfilePage(request: Request, response: Response): Promise<void> {
+
+              const targetProductID: number = request.validateAndProcessRoutePathParameters<{ PRODUCT_ID: number; }>({
+                PRODUCT_ID: {
+                  preValidationModifications: convertPotentialStringToIntegerIfPossible,
+                  type: Number,
+                  numbersSet: RawObjectDataProcessor.NumbersSets.naturalNumberOrZero,
+                  isNaN_Forbidden: true,
+                  isUndefinedForbidden: true,
+                  isNullForbidden: true
+                }
+              }).PRODUCT_ID;
+
+              return response.submitWithSuccess({
+                HTML_Content: `<h1>商品ID: ${ targetProductID }</h1>`
+              });
+
+            }
+
+          }
+
+
+
+      +CodeViewer-TabPanel--YDF({
+        codeLanguage: CodeViewer__YDF.SupportedCodesLanguages.TypeScript,
+        fileLabel: "EntryPoint.ts"
+      })
+
+        +CodeViewer-PartialListing--YDF: :code_listing--yda
+          import ProductController from "./Controllers/ProductController";
+          import { Server, Request, Response, ProtocolDependentDefaultPorts } from "@yamato-daiwa/backend";
+          import { HTTP_Methods } from "@yamato-daiwa/es-extensions";
+
+
+          Server.initializeAndStart({
+            IP_Address: "127.0.0.1",
+            HTTP: { port: ProtocolDependentDefaultPorts.HTTP },
+            routing: [
+
+              {
+                HTTP_Method: HTTP_Methods.get,
+                pathTemplate: "/",
+                async handler(_request: Request, response: Response): Promise<void> {
+                  return response.submitWithSuccess({
+                    HTML_Content: "<h1>トップページ</h1>"
+                  });
+                }
+              },
+
+              ProductController,
+        +CodeViewer-Explanation--YDF.
+          #[+Term--YDID コントローラー]で処理される#[+Term--YDID ルート]をアプリケーションに組み込むには、
+            #[+ImportantEntity__Code--YDID routing]#[+Term--YDID 配列の要素]として#[+Term--YDID コントローラークラス]を渡す#[+Keyword__Contrast--YDID 必要]がある。
+          #[+Keyphrase--YDID 重複するルートがない限り]、#[+Term--YDID コントローラー]と#[+Term--YDID 関数]の両方で
+            ルートを作成することが可能だ。
+          また、#[+Term__Contrast--YDID コントローラークラス]の#[+Term--YDID インスタンス]を作成する#[+Keyword--YDID 必要]はない点にも注意。
+            フレームワークがその作業を代行してくれる。
+
+        +CodeViewer-PartialListing--YDF: :code_listing--yda
+              {
+                HTTP_Method: HTTP_Methods.get,
+                pathTemplate: "/checkout",
+                async handler(_request: Request, response: Response): Promise<void> {
+                  return response.submitWithSuccess({
+                    HTML_Content: "<h1>注文手続き</h1>"
+                  });
+                }
+              }
+
+            ]
+          });
